@@ -36,4 +36,4 @@ Hội (R1, R3-R6) -> chuẩn hóa -> trội -> trọng số (thanh trượt/AHP)
 - `nhatro/recommend.py` luồng gợi ý; `nhatro/mcdm.py` các phương pháp MCDM; `nhatro/engine.py` hệ số Spearman và bản xếp hạng 8 tiêu chí ban đầu
 - `nhatro/db.py` lược đồ SQLite và hàm đọc
 - `config/params.json` tham số giả định; `config/rules.json` luật cảnh báo (đổi xong cần khởi động lại máy chủ)
-- `docs/` kế hoạch, lược đồ CSDL, báo cáo giữa kỳ. Ảnh `db_schema.png` và báo cáo giữa kỳ là bản cũ hơn code: chưa có nhiều nơi làm/học và R6; báo cáo còn phần vay nợ.
+- `docs/` plan của web (`plan.md`), kế hoạch đề tài, lược đồ CSDL, báo cáo giữa kỳ. Ảnh `db_schema.png` và báo cáo giữa kỳ là bản cũ hơn code: chưa có nhiều nơi làm/học và R6; báo cáo còn phần vay nợ.
