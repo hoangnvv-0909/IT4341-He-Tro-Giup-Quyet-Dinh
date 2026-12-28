@@ -1,0 +1,13 @@
+[
+  {
+    "code": "reserve_low",
+    "left": "remaining_vnd", "op": "<", "right": "monthly_expense_vnd", "factor": 6,
+    "message": "Sau khi mua, số tiền còn lại không đủ 6 tháng chi tiêu."
+  },
+  {
+    "code": "legal_at_minimum",
+    "left": "legal_level", "op": "==", "right": "min_legal_level", "factor": 1,
+    "unless": {"left": "legal_level", "op": "==", "value": 5},
+    "message": "Giấy tờ ở đúng mức thấp nhất bạn chấp nhận. Nên kiểm tra tiến độ cấp sổ trước khi đặt cọc."
+  }
+]

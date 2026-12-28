@@ -1,0 +1,15 @@
+{
+  "transaction_fee_rate": 0.02,
+  "amenity_radius_km": 1.0,
+  "road_factor": 1.3,
+  "min_distance_km": 0.5,
+  "cr_threshold": 0.1,
+  "legal_levels": {
+    "5": "Đã có sổ hồng",
+    "4": "Đủ điều kiện, đang làm sổ",
+    "3": "Hợp đồng mua bán với chủ đầu tư, chưa có sổ",
+    "2": "Chuyển nhượng hợp đồng / hợp đồng góp vốn",
+    "1": "Vi bằng, giấy tay"
+  },
+  "security_levels": {"5": "Rất tốt", "4": "Tốt", "3": "Trung bình", "2": "Kém", "1": "Rất kém"}
+}
