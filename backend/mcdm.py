@@ -1,7 +1,7 @@
 """Mô hình ra quyết định đa thuộc tính (slide chương 3.3).
 
 Bảng quyết định X (m phương án x n thuộc tính) -> chuẩn hóa -> trọng số
--> TOPSIS / PROMETHEE II / AHP / trội / hội-tuyển.
+-> lọc trội, WSM, TOPSIS; trọng số lấy bằng AHP.
 """
 from __future__ import annotations
 
@@ -71,36 +71,6 @@ def topsis(R, w):
     return {"V": V, "A_pos": a_pos, "A_neg": a_neg, "S_pos": s_pos, "S_neg": s_neg, "C": c}
 
 
-def promethee2(R, w, q: float = 0.0, p: float | None = None, p_frac: float | None = None):
-    """PROMETHEE II. Mặc định tiêu chuẩn 'thông thường' (P=1 nếu d>0) như slide.
-
-    q, p: ngưỡng bàng quan/ưa thích tuyến tính tuyệt đối (tùy chọn, tính trên R đã chuẩn hóa).
-    p_frac: thay cho p, đặt p_j = p_frac * (max_j - min_j) riêng từng tiêu chuẩn (ưa thích tuyến tính),
-    tránh việc chênh lệch rất nhỏ cũng được tính là ưa thích hoàn toàn.
-    Trả về dict: phi_pos, phi_neg, phi (dòng hơn cấp dương, âm, thuần).
-    """
-    R = np.asarray(R, dtype=float)
-    w = normalize_weights(w)
-    m = R.shape[0]
-    pi = np.zeros((m, m))
-    if p_frac is not None:
-        p = p_frac * (R.max(axis=0) - R.min(axis=0))
-    for a in range(m):
-        for b in range(m):
-            if a == b:
-                continue
-            d = R[a] - R[b]
-            if p is None:
-                pref = (d > q).astype(float)
-            else:
-                pref = np.clip((d - q) / np.maximum(p - q, 1e-12), 0.0, 1.0)
-            pi[a, b] = float((pref * w).sum())
-    denom = max(m - 1, 1)
-    phi_pos = pi.sum(axis=1) / denom
-    phi_neg = pi.sum(axis=0) / denom
-    return {"pi": pi, "phi_pos": phi_pos, "phi_neg": phi_neg, "phi": phi_pos - phi_neg}
-
-
 def ahp_weights(Q):
     """Vector trọng số từ ma trận so sánh cặp Q (vector riêng chính) + tỷ số nhất quán CR."""
     Q = np.asarray(Q, dtype=float)
@@ -116,12 +86,6 @@ def ahp_weights(Q):
     ri = _RI.get(n, 1.49)
     cr = ci / ri if ri else 0.0
     return w, cr
-
-
-def ahp_matrix_from_importance(scores):
-    """Dựng ma trận so sánh cặp từ điểm quan trọng (thang 1-9): Q_ij = s_i / s_j."""
-    s = np.asarray(scores, dtype=float)
-    return s[:, None] / s[None, :]
 
 
 def ahp_rank(criteria_Q, alt_Qs):
@@ -152,20 +116,6 @@ def dominance(X, kinds):
     return keep
 
 
-def conjunctive(X, kinds, thresholds):
-    """Phương pháp hội: chọn phương án mà MỌI thuộc tính đều tốt hơn/bằng ngưỡng.
-
-    thresholds[j] = None nghĩa là không ràng buộc. Với cost: giá trị phải <= ngưỡng.
-    """
-    X = np.asarray(X, dtype=float)
-    ok = np.ones(len(X), dtype=bool)
-    for j, t in enumerate(thresholds):
-        if t is None:
-            continue
-        ok &= (X[:, j] <= t) if kinds[j] == COST else (X[:, j] >= t)
-    return ok
-
-
 def rank_from_scores(scores, higher_is_better: bool = True):
     """Thứ hạng 1..m (1 = tốt nhất)."""
     s = np.asarray(scores, dtype=float)
@@ -190,3 +140,11 @@ def dominated_by(R):
         better = keep & np.all(R >= R[i], axis=1) & np.any(R > R[i], axis=1)
         out[i] = int(np.flatnonzero(better)[0])  # quan hệ trội bắc cầu nên luôn có ít nhất một
     return out
+
+
+def spearman(a, b) -> float:
+    """Hệ số tương quan hạng Spearman giữa hai bảng xếp hạng (không cần scipy)."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    if len(a) < 2 or a.std() == 0 or b.std() == 0:
+        return 1.0
+    return float(np.corrcoef(a, b)[0, 1])

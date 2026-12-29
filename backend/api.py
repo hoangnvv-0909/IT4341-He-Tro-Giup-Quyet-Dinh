@@ -1,4 +1,4 @@
-"""Web API + giao diện. Chạy: python -m uvicorn nhatro.api:app"""
+"""Web API + giao diện. Chạy: python -m uvicorn backend.api:app"""
 from __future__ import annotations
 
 from functools import lru_cache
@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
 from . import db
-from .recommend import CODES, PAIRS, Buyer, Place, load_config, recommend, weights_from_pairs
+from .recommend import CODES, PAIRS, Buyer, Place, load_config, most_inconsistent_pair, recommend, weights_from_pairs
 
 app = FastAPI(title="HP-DSS")
 
@@ -71,7 +71,11 @@ def post_recommend(req: Request):
         w, cr = [req.importance[c] for c in CODES], None
     data = req.model_dump(exclude={"importance", "pairs", "places", "area_ids"})
     buyer = Buyer(**data, area_ids=tuple(req.area_ids), places=tuple(Place(**p.model_dump()) for p in req.places))
-    return recommend(tables, buyer, w, params, rules, cr)
+    out = recommend(tables, buyer, w, params, rules, cr)
+    # chỉ số trong meta.pairs của câu nên xem lại, None khi các so sánh đủ nhất quán
+    out["inconsistent_pair"] = (most_inconsistent_pair(req.pairs, w)
+                                if cr is not None and cr >= params["cr_threshold"] else None)
+    return out
 
 
 app.mount("/", StaticFiles(directory=db.ROOT / "web", html=True), name="web")

@@ -5,8 +5,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from nhatro import db, mcdm
-from nhatro.recommend import Buyer, Place, load_config, recommend, warnings_for, weights_from_pairs
+from backend import db, mcdm
+from backend.recommend import Buyer, Place, load_config, most_inconsistent_pair, recommend, warnings_for, weights_from_pairs
 from scripts.make_apartments import build
 
 PARAMS, RULES = load_config("params.json"), load_config("rules.json")
@@ -156,6 +156,34 @@ def test_ahp():
     bad = [1.0] * 15
     bad[0], bad[1], bad[5] = 7, 1 / 7, 7  # c1 > c2 > c3 > c1
     assert weights_from_pairs(bad)[1] >= .1
+
+
+def test_ahp_matches_slide_example():
+    """Slide tr. 105-107: 4 tiêu chuẩn M, S, G, W và 3 phương án. Slide làm tròn giữa chừng nên cho lệch 0,005."""
+    criteria = [[1, 7, 1, 7], [1 / 7, 1, 1 / 3, 2], [1, 3, 1, 5], [1 / 7, 1 / 2, 1 / 5, 1]]
+    options = [
+        [[1, 1 / 3, 2], [3, 1, 5], [1 / 2, 1 / 5, 1]],
+        [[1, 3, 1 / 5], [1 / 3, 1, 1 / 7], [5, 7, 1]],
+        [[1, 1 / 5, 2], [5, 1, 7], [1 / 2, 1 / 7, 1]],
+        [[1, 1 / 3, 1 / 5], [3, 1, 1 / 3], [5, 3, 1]],
+    ]
+    scores, _, crs = mcdm.ahp_rank(criteria, options)
+    assert scores == pytest.approx([.1966, .6020, .2014], abs=.005) and crs[0] < .1
+
+
+def test_most_inconsistent_pair_finds_the_flipped_answer():
+    good = [3, 3, 1, 5, 5, 1, 1 / 3, 3, 3, 1 / 3, 3, 3, 5, 5, 1]
+    assert weights_from_pairs(good)[1] < .1
+    bad = [*good]
+    bad[4] = 1 / 7  # c1 so với c6: đảo ngược
+    w, cr = weights_from_pairs(bad)
+    assert cr >= .1 and most_inconsistent_pair(bad, w) == 4
+
+
+def test_amenity_kind_is_constrained(tmp_path):
+    build(tmp_path / "t.sqlite")
+    with closing(sqlite3.connect(tmp_path / "t.sqlite")) as con, pytest.raises(sqlite3.IntegrityError):
+        con.execute("INSERT INTO amenities (name, kind, lat, lon) VALUES ('x', 'Quán net', 21, 105.8)")
 
 
 def test_rules():

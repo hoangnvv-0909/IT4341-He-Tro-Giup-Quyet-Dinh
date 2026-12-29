@@ -33,7 +33,8 @@ CREATE INDEX idx_apartments_area ON apartments(area_id);
 CREATE TABLE amenities (
     id   INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
-    kind TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('Trường học', 'Chợ / siêu thị', 'Bệnh viện / phòng khám',
+                                       'Công viên', 'Bến xe buýt / metro')),
     lat  REAL NOT NULL CHECK (lat BETWEEN -90 AND 90),
     lon  REAL NOT NULL CHECK (lon BETWEEN -180 AND 180)
 );

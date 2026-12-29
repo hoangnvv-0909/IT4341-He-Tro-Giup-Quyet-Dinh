@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from nhatro.db import DB_PATH, DDL  # noqa: E402
+from backend.db import DB_PATH, DDL  # noqa: E402
 
 N_APARTMENTS = 150
 # tên, vùng, an ninh, lat, lon, đơn giá (triệu/m2), số tiện ích

@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from nhatro.api import app
+from backend.api import app
 
 client = TestClient(app)
 PLACE = dict(name="Cơ quan", kind="work", lat=21.0285, lon=105.8542, days_per_week=5)
@@ -17,14 +17,20 @@ def post(**kw):
 def test_meta_and_page():
     m = client.get("/api/meta").json()
     assert len(m["apartments"]) == 150 and len(m["pairs"]) == 15
-    assert "leaflet" in client.get("/").text
+    assert 'id="root"' in client.get("/").text
 
 
 def test_recommend_both_weight_modes():
     r = post(importance=IMP).json()
     assert r["ranked"] and r["consistency_ratio"] is None
     r = post(pairs=[1] * 15).json()
-    assert r["ranked"] and r["consistency_ratio"] < .1
+    assert r["ranked"] and r["consistency_ratio"] < .1 and r["inconsistent_pair"] is None
+
+
+def test_inconsistent_pair_is_reported():
+    r = post(pairs=[3, 3, 1, 5, 1 / 7, 1, 1 / 3, 3, 3, 1 / 3, 3, 3, 5, 5, 1]).json()
+    assert r["consistency_ratio"] >= .1 and r["inconsistent_pair"] == 4
+    assert post(importance=IMP).json()["inconsistent_pair"] is None
 
 
 @pytest.mark.parametrize("bad", [

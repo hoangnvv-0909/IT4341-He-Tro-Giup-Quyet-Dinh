@@ -10,7 +10,6 @@ import pandas as pd
 
 from . import mcdm
 from .db import ROOT
-from .engine import spearman
 
 CODES = ["c1", "c2", "c3", "c4", "c5", "c6"]
 # 15 cặp so sánh AHP theo thứ tự (c1,c2), (c1,c3), ..., (c5,c6)
@@ -126,6 +125,12 @@ def weights_from_pairs(values) -> tuple[np.ndarray, float]:
     return w, max(0.0, float(cr))
 
 
+def most_inconsistent_pair(values, w) -> int:
+    """Chỉ số (theo PAIRS) của câu trả lời lệch nhất so với tỷ lệ w_i/w_j mà AHP suy ra từ cả 15 câu."""
+    gap = [abs(np.log(v * w[j] / w[i])) for (i, j), v in zip(PAIRS, values, strict=True)]
+    return int(np.argmax(gap))
+
+
 def warnings_for(facts: dict, rules: list[dict]) -> list[dict]:
     """F5: áp các luật trong config/rules.json lên một căn."""
     out = []
@@ -228,5 +233,5 @@ def recommend(tables: dict[str, pd.DataFrame], buyer: Buyer, weights, params: di
         })
     out["counts"]["ranked"] = len(keep)
     if len(keep) > 1:
-        out["agreement"] = spearman(r_wsm, r_top)
+        out["agreement"] = mcdm.spearman(r_wsm, r_top)
     return out
